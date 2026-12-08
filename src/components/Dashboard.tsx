@@ -1,6 +1,8 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import { BookOpen, Calendar, TrendingUp, CheckSquare } from 'lucide-react';
 import AnimatedCounter from './AnimatedCounter';
-import ParticleBackground from './ParticleBackground';
+import { EmptyState } from './EmptyState';
 import type { Subject, Event, Semester } from '../types';
 
 function gradeToPoints(g: string): number {
@@ -29,92 +31,121 @@ export default function Dashboard({ subjects, events, semesters, onNavigate }: P
   const upcoming = subjects.filter(s => new Date(s.examDate) > new Date()).length;
   const rsvped = events.filter(e => e.rsvp).length;
   const thisWeekEvents = events.filter(e => {
-    const d = new Date(e.date);
-    const now = new Date();
-    const diff = (d.getTime() - now.getTime()) / (1000 * 3600 * 24);
+    const diff = (new Date(e.date).getTime() - Date.now()) / (1000 * 3600 * 24);
     return diff >= 0 && diff <= 7;
   }).length;
 
   const stats = [
-    { label: 'CGPA', value: cgpa, suffix: '', color: '#06b6d4', onClick: () => onNavigate('analytics') },
-    { label: 'Upcoming Exams', value: upcoming, suffix: '', color: '#3b82f6', onClick: () => onNavigate('study') },
-    { label: 'Events This Week', value: thisWeekEvents, suffix: '', color: '#8b5cf6', onClick: () => onNavigate('events') },
-    { label: 'RSVPs', value: rsvped, suffix: '', color: '#f59e0b', onClick: () => onNavigate('events') },
+    { label: 'CGPA',               value: cgpa,            color: '#f97316', icon: <TrendingUp size={20} />,  section: 'analytics' },
+    { label: 'Upcoming Exams',     value: upcoming,        color: '#06b6d4', icon: <BookOpen size={20} />,    section: 'study'     },
+    { label: 'Events This Week',   value: thisWeekEvents,  color: '#8b5cf6', icon: <Calendar size={20} />,   section: 'events'    },
+    { label: 'RSVPs',              value: rsvped,          color: '#10b981', icon: <CheckSquare size={20} />, section: 'events'    },
   ];
 
+  const hasSubjects = subjects.length > 0;
+
   return (
-    <div className="space-y-8">
-      {/* Hero Section */}
-      <div className="relative rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg,#0f172a,#1e293b)', minHeight: '220px', border: '1px solid rgba(6,182,212,0.2)' }}>
-        <ParticleBackground />
-        <div className="relative z-10 p-8">
-          <h1 className="text-4xl font-bold mb-2" style={{ background: 'linear-gradient(90deg,#06b6d4,#3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            Welcome to CampusIQ 🎓
-          </h1>
-          <p className="text-slate-400 text-lg mb-6">Your AI-powered campus productivity hub</p>
-          <div className="flex gap-8">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-cyan-400"><AnimatedCounter target={2400} suffix="+" /></div>
-              <div className="text-xs text-slate-500 mt-1">Students Helped</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-400"><AnimatedCounter target={6} /></div>
-              <div className="text-xs text-slate-500 mt-1">AI Features</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-400"><AnimatedCounter target={94} suffix="%" /></div>
-              <div className="text-xs text-slate-500 mt-1">Accuracy</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 32 }}
+    >
+      {/* Stats grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
         {stats.map((s, i) => (
-          <button key={i} onClick={s.onClick} className="glass p-5 rounded-2xl card-hover text-left w-full fade-in-up" style={{ animationDelay: `${i * 0.1}s` }}>
-            <div className="text-3xl font-bold mb-1" style={{ color: s.color }}>{s.value}{s.suffix}</div>
-            <div className="text-sm text-slate-400">{s.label}</div>
-          </button>
+          <motion.button
+            key={i}
+            className="card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: i * 0.05, ease: 'easeOut' }}
+            onClick={() => onNavigate(s.section)}
+            style={{
+              padding: 24,
+              textAlign: 'left',
+              cursor: 'pointer',
+              border: 'none',
+              width: '100%',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+              <span className="stat-num" style={{ color: s.color, fontSize: 40 }}>
+                <AnimatedCounter target={typeof s.value === 'number' ? s.value : 0} />
+              </span>
+              <span style={{ color: s.color, opacity: 0.7 }}>{s.icon}</span>
+            </div>
+            <div style={{ color: '#888', fontSize: 13 }}>{s.label}</div>
+          </motion.button>
         ))}
       </div>
 
-      {/* Subject Progress */}
-      <div className="glass p-6 rounded-2xl">
-        <h2 className="text-lg font-semibold text-white mb-4">📚 Study Progress</h2>
-        <div className="space-y-4">
-          {subjects.map(subj => {
-            const done = subj.topics.filter(t => t.done).length;
-            const pct = subj.topics.length > 0 ? Math.round((done / subj.topics.length) * 100) : 0;
-            return (
-              <div key={subj.id}>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-slate-300">{subj.name}</span>
-                  <span style={{ color: subj.color }}>{pct}%</span>
-                </div>
-                <div className="h-2 rounded-full" style={{ background: 'rgba(51,65,85,0.8)' }}>
-                  <div className="h-2 rounded-full progress-fill" style={{ '--progress': `${pct}%`, background: subj.color } as React.CSSProperties} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {/* Study Progress */}
+      <div className="card" style={{ padding: 28 }}>
+        <h2 style={{ margin: '0 0 24px', fontSize: 18, fontWeight: 700, color: 'white' }}>
+          Study Progress
+        </h2>
+        {!hasSubjects ? (
+          <EmptyState
+            icon={<BookOpen size={40} />}
+            message="No subjects yet. Add your first subject in Study Planner."
+            onAdd={() => onNavigate('study')}
+            addLabel="Open Study Planner"
+          />
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {subjects.map((subj, i) => {
+              const done = subj.topics.filter(t => t.done).length;
+              const pct = subj.topics.length > 0 ? Math.round((done / subj.topics.length) * 100) : 0;
+              return (
+                <motion.div
+                  key={subj.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 8 }}>
+                    <span style={{ color: '#ccc' }}>{subj.name}</span>
+                    <span style={{ color: '#f97316' }}>{pct}%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Quick Action Buttons */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      {/* Quick Actions */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
         {[
-          { label: '+ Add Study Session', section: 'study', color: '#06b6d4' },
-          { label: '📋 Take Quiz', section: 'placement', color: '#3b82f6' },
-          { label: '🤖 Ask AI', section: 'ai', color: '#8b5cf6' },
+          { label: '+ Add Subject',   section: 'study',     accent: '#f97316' },
+          { label: '📋 Take Quiz',     section: 'placement', accent: '#06b6d4' },
+          { label: '🤖 Ask AI',        section: 'ai',        accent: '#8b5cf6' },
         ].map((item, i) => (
-          <button key={i} onClick={() => onNavigate(item.section)}
-            className="py-4 rounded-xl font-semibold text-white transition-all card-hover"
-            style={{ background: `linear-gradient(135deg,${item.color}22,${item.color}44)`, border: `1px solid ${item.color}44` }}>
+          <motion.button
+            key={i}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 + i * 0.05 }}
+            onClick={() => onNavigate(item.section)}
+            className="card"
+            style={{
+              padding: '18px 20px',
+              fontSize: 14,
+              fontWeight: 600,
+              color: item.accent,
+              cursor: 'pointer',
+              border: 'none',
+              textAlign: 'center',
+            }}
+          >
             {item.label}
-          </button>
+          </motion.button>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }

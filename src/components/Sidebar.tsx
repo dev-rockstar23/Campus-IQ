@@ -1,28 +1,46 @@
-import { BookOpen, BarChart2, Calendar, BrainCircuit, MessageCircle, LayoutDashboard } from 'lucide-react';
+import {
+  LayoutDashboard,
+  BookOpen,
+  Briefcase,
+  Calendar,
+  BarChart2,
+  Bot,
+  HelpCircle,
+} from 'lucide-react';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'study', label: 'Study Planner', icon: BookOpen },
-  { id: 'placement', label: 'Placement Prep', icon: BrainCircuit },
-  { id: 'events', label: 'Events', icon: Calendar },
-  { id: 'analytics', label: 'Analytics', icon: BarChart2 },
-  { id: 'ai', label: 'AI Assistant', icon: MessageCircle },
+  { id: 'dashboard', label: 'Dashboard',      icon: LayoutDashboard },
+  { id: 'study',     label: 'Study Planner',  icon: BookOpen         },
+  { id: 'placement', label: 'Placement Prep', icon: Briefcase        },
+  { id: 'events',    label: 'Events',         icon: Calendar         },
+  { id: 'analytics', label: 'Analytics',      icon: BarChart2        },
+  { id: 'ai',        label: 'AI Assistant',   icon: Bot              },
+  { id: 'guide',     label: 'Guide',          icon: HelpCircle       },
 ];
 
-interface Props { active: string; onNavigate: (id: string) => void; }
+interface Props {
+  active: string;
+  onNavigate: (id: string) => void;
+}
 
 export default function Sidebar({ active, onNavigate }: Props) {
   return (
-    <aside className="fixed left-0 top-0 h-full w-64 z-20" style={{background: 'rgba(15,23,42,0.95)', borderRight: '1px solid rgba(99,179,237,0.1)'}}>
-      <div className="p-6 border-b" style={{borderColor: 'rgba(99,179,237,0.1)'}}>
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{background: 'linear-gradient(135deg,#06b6d4,#3b82f6)'}}>
-            <BrainCircuit size={18} className="text-white" />
-          </div>
-          <span className="text-xl font-bold" style={{background: 'linear-gradient(90deg,#06b6d4,#3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'}}>CampusIQ</span>
-        </div>
+    <aside
+      className="fixed left-0 top-0 h-full w-64 z-20"
+      style={{
+        background: '#0a0a0a',
+        borderRight: '1px solid rgba(255,255,255,0.06)',
+      }}
+    >
+      {/* Logo */}
+      <div className="p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <span style={{ fontSize: 20, fontWeight: 700, color: 'white', letterSpacing: '-0.5px' }}>
+          ⬡ CampusIQ
+        </span>
       </div>
-      <nav className="p-4 space-y-1">
+
+      {/* Nav */}
+      <nav className="p-4" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {NAV_ITEMS.map(item => {
           const Icon = item.icon;
           const isActive = active === item.id;
@@ -30,22 +48,71 @@ export default function Sidebar({ active, onNavigate }: Props) {
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200"
-              style={{background: isActive ? 'linear-gradient(135deg,rgba(6,182,212,0.2),rgba(59,130,246,0.2))' : 'transparent',
-                color: isActive ? '#06b6d4' : '#94a3b8',
-                border: isActive ? '1px solid rgba(6,182,212,0.3)' : '1px solid transparent',}}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '10px 14px',
+                borderRadius: 10,
+                textAlign: 'left',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                background: isActive ? 'rgba(249,115,22,0.08)' : 'transparent',
+                color: isActive ? '#f97316' : '#888',
+                borderLeft: isActive ? '3px solid #f97316' : '3px solid transparent',
+                fontWeight: 500,
+                fontSize: 14,
+              }}
+              onMouseEnter={e => {
+                if (!isActive) {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.05)';
+                }
+              }}
+              onMouseLeave={e => {
+                if (!isActive) {
+                  (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
+                }
+              }}
             >
-              <Icon size={18} />
-              <span className="font-medium">{item.label}</span>
-              {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full" style={{background: '#06b6d4'}} />}
+              <Icon size={17} />
+              <span>{item.label}</span>
             </button>
           );
         })}
       </nav>
-      <div className="absolute bottom-6 left-4 right-4">
-        <div className="glass p-3 rounded-xl">
-          <p className="text-xs text-slate-400">🎓 Study Streak</p>
-          <p className="text-lg font-bold text-cyan-400">7 days 🔥</p>
+
+      {/* Bottom user badge */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 24,
+          left: 16,
+          right: 16,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            background: '#222',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 18,
+            flexShrink: 0,
+          }}
+        >
+          🎓
+        </div>
+        <div>
+          <div style={{ color: 'white', fontSize: 13, fontWeight: 600 }}>Student</div>
+          <div style={{ color: '#555', fontSize: 11 }}>CampusIQ</div>
         </div>
       </div>
     </aside>

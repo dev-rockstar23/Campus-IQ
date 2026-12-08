@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import type { Message } from '../types';
 
 const FAQ: Record<string, string> = {
@@ -34,7 +35,11 @@ function getFAQAnswer(query: string): string {
 
 export default function AIAssistant() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: '👋 Hi! I\'m your CampusIQ AI Assistant. Ask me about study tips, placement prep, interview advice, projects, or anything campus-related!', timestamp: Date.now() },
+    {
+      id: '1', role: 'assistant',
+      content: "👋 Hi! I'm your CampusIQ AI Assistant. Ask me about study tips, placement prep, interview advice, projects, or anything campus-related!",
+      timestamp: Date.now(),
+    },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -53,13 +58,16 @@ export default function AIAssistant() {
     try {
       const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
       if (!apiKey) throw new Error('No API key');
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `You are CampusIQ, a helpful AI assistant for college students in India. Answer concisely and helpfully: ${text}` }] }]
-        })
-      });
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `You are CampusIQ, a helpful AI assistant for college students in India. Answer concisely and helpfully: ${text}` }] }],
+          }),
+        }
+      );
       if (!res.ok) throw new Error('API error');
       const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
       const reply = data.candidates?.[0]?.content?.parts?.[0]?.text ?? 'Sorry, I could not get a response.';
@@ -73,54 +81,75 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ height: 'calc(100vh - 120px)' }}>
-      <h1 className="text-2xl font-bold text-white mb-4">🤖 AI Study Assistant</h1>
-      <div className="glass rounded-2xl flex flex-col flex-1 overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+      style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)' }}
+    >
+      <h1 style={{ margin: '0 0 20px', fontSize: 28, fontWeight: 700, color: 'white' }}>AI Study Assistant</h1>
+
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+        {/* Messages */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {messages.map(msg => (
-            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className="max-w-[80%] px-4 py-3 rounded-2xl text-sm"
-                style={{
-                  background: msg.role === 'user' ? 'linear-gradient(135deg,#06b6d4,#3b82f6)' : 'rgba(30,41,59,0.8)',
-                  color: '#e2e8f0',
-                  border: msg.role === 'assistant' ? '1px solid rgba(99,179,237,0.2)' : 'none',
-                  borderRadius: msg.role === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                }}>
+            <div key={msg.id} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
+              <div style={{
+                maxWidth: '80%', padding: '12px 16px', fontSize: 14, lineHeight: 1.6,
+                background: msg.role === 'user' ? '#f97316' : 'rgba(255,255,255,0.05)',
+                color: 'white',
+                border: msg.role === 'assistant' ? '1px solid rgba(255,255,255,0.08)' : 'none',
+                borderRadius: msg.role === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
+              }}>
                 {msg.content}
               </div>
             </div>
           ))}
           {loading && (
-            <div className="flex justify-start">
-              <div className="px-4 py-3 rounded-2xl" style={{ background: 'rgba(30,41,59,0.8)', border: '1px solid rgba(99,179,237,0.2)' }}>
-                <div className="flex gap-1">
-                  {[0, 1, 2].map(i => <div key={i} className="w-2 h-2 rounded-full" style={{ background: '#06b6d4', animation: `bounce 1s ${i * 0.2}s infinite` }} />)}
+            <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+              <div style={{ padding: '12px 16px', borderRadius: '20px 20px 20px 4px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {[0, 1, 2].map(i => (
+                    <div key={i} style={{
+                      width: 8, height: 8, borderRadius: '50%', background: '#f97316',
+                      animation: `bounce 1s ${i * 0.2}s infinite`,
+                    }} />
+                  ))}
                 </div>
               </div>
             </div>
           )}
           <div ref={bottomRef} />
         </div>
-        <div className="p-4 border-t" style={{ borderColor: 'rgba(99,179,237,0.1)' }}>
-          <div className="flex gap-2">
+
+        {/* Input */}
+        <div style={{ padding: 16, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ display: 'flex', gap: 10 }}>
             <input
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && !e.shiftKey && void sendMessage()}
               placeholder="Ask about study tips, placement, coding..."
-              className="flex-1 px-4 py-3 rounded-xl text-white placeholder-slate-500 outline-none"
-              style={{ background: 'rgba(30,41,59,0.8)', border: '1px solid rgba(99,179,237,0.2)' }}
+              style={{
+                flex: 1, padding: '12px 16px', borderRadius: 100,
+                background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+                color: 'white', outline: 'none', fontSize: 14,
+              }}
             />
-            <button onClick={() => void sendMessage()} disabled={loading || !input.trim()}
-              className="px-4 py-3 rounded-xl font-semibold text-white transition-all"
-              style={{ background: 'linear-gradient(135deg,#06b6d4,#3b82f6)', opacity: loading || !input.trim() ? 0.5 : 1 }}>
+            <button
+              onClick={() => void sendMessage()}
+              disabled={loading || !input.trim()}
+              className="btn-primary"
+              style={{ opacity: loading || !input.trim() ? 0.5 : 1, borderRadius: 100, padding: '12px 24px' }}
+            >
               Send
             </button>
           </div>
-          <p className="text-xs text-slate-500 mt-2">Powered by Gemini AI · Falls back to built-in FAQ if no API key</p>
+          <p style={{ margin: '8px 0 0', fontSize: 11, color: '#444' }}>
+            Powered by Gemini AI · Falls back to built-in FAQ if no API key
+          </p>
         </div>
       </div>
+
       <style>{`@keyframes bounce { 0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)} }`}</style>
-    </div>
+    </motion.div>
   );
 }

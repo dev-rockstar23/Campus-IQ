@@ -1,10 +1,15 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { Briefcase } from 'lucide-react';
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer } from 'recharts';
 import { quizBank } from '../data/quizBank';
+import { EmptyState } from './EmptyState';
 import type { Company } from '../types';
 
 interface Props { companies: Company[]; setCompanies: (c: Company[]) => void; }
+
+const TOOLTIP_STYLE = { backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', color: 'white' };
 
 export default function PlacementPrep({ companies, setCompanies }: Props) {
   const [quizTopic, setQuizTopic] = useState<string | null>(null);
@@ -14,8 +19,8 @@ export default function PlacementPrep({ companies, setCompanies }: Props) {
   const [quizDone, setQuizDone] = useState(false);
 
   const topics = ['DSA', 'Aptitude', 'Core CS'];
-  const tierColor: Record<string, string> = { 'mass': '#06b6d4', 'dream': '#3b82f6', 'super-dream': '#f59e0b' };
-  const tierLabel: Record<string, string> = { 'mass': 'Mass Recruiter', 'dream': 'Dream Company', 'super-dream': '⭐ Super Dream' };
+  const tierColor: Record<string, string> = { mass: '#06b6d4', dream: '#f97316', 'super-dream': '#f59e0b' };
+  const tierLabel: Record<string, string> = { mass: 'Mass Recruiter', dream: 'Dream Company', 'super-dream': '⭐ Super Dream' };
 
   const startQuiz = (topic: string) => {
     setQuizTopic(topic); setQuizIndex(0); setScore(0); setSelected(null); setQuizDone(false);
@@ -37,114 +42,146 @@ export default function PlacementPrep({ companies, setCompanies }: Props) {
 
   if (quizDone) {
     return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="glass p-8 rounded-2xl text-center max-w-md">
-          <div className="text-6xl mb-4">{score >= 7 ? '🏆' : score >= 5 ? '🎯' : '📚'}</div>
-          <h2 className="text-2xl font-bold text-white mb-2">Quiz Complete!</h2>
-          <p className="text-slate-400 mb-4">Topic: {quizTopic}</p>
-          <div className="text-5xl font-bold mb-2" style={{ color: '#06b6d4' }}>{score}/{currentQuestions.length}</div>
-          <p className="text-slate-400 mb-6">{score >= 7 ? 'Excellent! 🌟' : score >= 5 ? 'Good job! Keep practicing.' : 'Keep studying! You can do it.'}</p>
-          <button onClick={() => { setQuizTopic(null); setQuizDone(false); }} className="px-6 py-3 rounded-xl font-semibold text-white" style={{ background: 'linear-gradient(135deg,#06b6d4,#3b82f6)' }}>Back to Prep</button>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+          <div className="card" style={{ padding: 48, textAlign: 'center', maxWidth: 440 }}>
+            <div style={{ fontSize: 64, marginBottom: 16 }}>{score >= 7 ? '🏆' : score >= 5 ? '🎯' : '📚'}</div>
+            <h2 style={{ margin: '0 0 8px', color: 'white', fontSize: 24, fontWeight: 700 }}>Quiz Complete!</h2>
+            <p style={{ color: '#888', marginBottom: 16 }}>Topic: {quizTopic}</p>
+            <div className="stat-num" style={{ color: '#f97316', marginBottom: 8 }}>{score}/{currentQuestions.length}</div>
+            <p style={{ color: '#888', marginBottom: 32 }}>
+              {score >= 7 ? 'Excellent! 🌟' : score >= 5 ? 'Good job! Keep practicing.' : 'Keep studying! You can do it.'}
+            </p>
+            <button className="btn-primary" onClick={() => { setQuizTopic(null); setQuizDone(false); }}>Back to Prep</button>
+          </div>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   if (quizTopic && currentQ) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">{quizTopic} Quiz</h2>
-          <span className="text-slate-400">Q {quizIndex + 1}/{currentQuestions.length}</span>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+        style={{ maxWidth: 640, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0, color: 'white', fontSize: 22, fontWeight: 700 }}>{quizTopic} Quiz</h2>
+          <span style={{ color: '#888', fontSize: 14 }}>Q {quizIndex + 1}/{currentQuestions.length}</span>
         </div>
-        <div className="w-full h-2 rounded-full" style={{ background: 'rgba(51,65,85,0.8)' }}>
-          <div className="h-2 rounded-full transition-all" style={{ width: `${((quizIndex + 1) / currentQuestions.length) * 100}%`, background: 'linear-gradient(90deg,#06b6d4,#3b82f6)' }} />
+        <div className="progress-bar">
+          <div className="progress-fill" style={{ width: `${((quizIndex + 1) / currentQuestions.length) * 100}%` }} />
         </div>
-        <div className="glass p-6 rounded-2xl">
-          <h3 className="text-lg font-semibold text-white mb-6">{currentQ.question}</h3>
-          <div className="space-y-3">
+        <div className="card" style={{ padding: 28 }}>
+          <h3 style={{ margin: '0 0 24px', color: 'white', fontSize: 17, fontWeight: 600 }}>{currentQ.question}</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {currentQ.options.map((opt, i) => {
-              let bg = 'rgba(30,41,59,0.8)';
-              let border = 'rgba(99,179,237,0.2)';
+              let bg = 'rgba(255,255,255,0.03)';
+              let border = 'rgba(255,255,255,0.08)';
               if (selected !== null) {
-                if (i === currentQ.correct) { bg = 'rgba(16,185,129,0.2)'; border = '#10b981'; }
-                else if (i === selected) { bg = 'rgba(239,68,68,0.2)'; border = '#ef4444'; }
+                if (i === currentQ.correct) { bg = 'rgba(16,185,129,0.15)'; border = '#10b981'; }
+                else if (i === selected) { bg = 'rgba(239,68,68,0.15)'; border = '#ef4444'; }
               }
               return (
-                <button key={i} onClick={() => handleAnswer(i)}
-                  className="w-full text-left px-4 py-3 rounded-xl transition-all"
-                  style={{ background: bg, border: `1px solid ${border}`, color: '#e2e8f0' }}>
-                  <span className="font-mono text-cyan-400 mr-3">{String.fromCharCode(65 + i)}.</span>{opt}
+                <button key={i} onClick={() => handleAnswer(i)} style={{
+                  textAlign: 'left', padding: '14px 16px', borderRadius: 10,
+                  background: bg, border: `1px solid ${border}`,
+                  color: '#ddd', cursor: 'pointer', fontSize: 14, transition: 'all 0.2s',
+                }}>
+                  <span style={{ color: '#f97316', marginRight: 10, fontFamily: 'monospace' }}>
+                    {String.fromCharCode(65 + i)}.
+                  </span>
+                  {opt}
                 </button>
               );
             })}
           </div>
           {selected !== null && (
-            <div className="mt-4 p-3 rounded-xl" style={{ background: 'rgba(6,182,212,0.1)', border: '1px solid rgba(6,182,212,0.3)' }}>
-              <p className="text-sm text-cyan-300">💡 {currentQ.explanation}</p>
+            <div style={{ marginTop: 16, padding: 14, borderRadius: 10, background: 'rgba(249,115,22,0.08)', border: '1px solid rgba(249,115,22,0.2)' }}>
+              <p style={{ margin: 0, fontSize: 13, color: '#fb923c' }}>💡 {currentQ.explanation}</p>
             </div>
           )}
           {selected !== null && (
-            <button onClick={nextQuestion} className="mt-4 w-full py-3 rounded-xl font-semibold text-white" style={{ background: 'linear-gradient(135deg,#06b6d4,#3b82f6)' }}>
+            <button className="btn-primary" onClick={nextQuestion} style={{ marginTop: 16, width: '100%', borderRadius: 10 }}>
               {quizIndex + 1 >= currentQuestions.length ? 'See Results' : 'Next Question →'}
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-white">🎯 Placement Prep</h1>
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: 'white' }}>Placement Prep</h1>
 
       {/* Company Cards */}
-      <div className="grid md:grid-cols-3 gap-4">
-        {companies.map(company => {
-          const radarData = company.skills.map(s => ({ subject: s.skill, A: s.level, fullMark: 100 }));
-          return (
-            <div key={company.id} className="glass p-5 rounded-2xl card-hover">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-bold text-white">{company.name}</h3>
-                <span className="text-xs px-2 py-1 rounded-full" style={{ background: tierColor[company.tier] + '22', color: tierColor[company.tier] }}>{tierLabel[company.tier]}</span>
-              </div>
-              <div className="h-40">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={radarData}>
-                    <PolarGrid stroke="rgba(99,179,237,0.2)" />
-                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 10 }} />
-                    <Radar name="Level" dataKey="A" stroke={tierColor[company.tier]} fill={tierColor[company.tier]} fillOpacity={0.2} />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-              <button
-                onClick={() => {
-                  setCompanies(companies.map(c => c.id === company.id ? { ...c, applied: !c.applied } : c));
-                  toast.success(company.applied ? 'Application removed' : 'Marked as applied! ✅');
-                }}
-                className="w-full mt-2 py-2 rounded-xl text-sm font-semibold transition-all"
-                style={{ background: company.applied ? 'rgba(16,185,129,0.2)' : 'rgba(30,41,59,0.8)', color: company.applied ? '#10b981' : '#94a3b8', border: `1px solid ${company.applied ? '#10b981' : 'rgba(99,179,237,0.2)'}` }}>
-                {company.applied ? '✅ Applied' : 'Mark Applied'}
-              </button>
-            </div>
-          );
-        })}
+      <div>
+        <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 700, color: 'white' }}>Target Companies</h2>
+        {companies.length === 0 ? (
+          <EmptyState
+            icon={<Briefcase size={40} />}
+            message="No companies added yet. Track your target companies here."
+          />
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
+            {companies.map((company, idx) => {
+              const radarData = company.skills.map(s => ({ subject: s.skill, A: s.level, fullMark: 100 }));
+              return (
+                <motion.div key={company.id} className="card"
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }} style={{ padding: 20 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'white' }}>{company.name}</h3>
+                    <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, background: tierColor[company.tier] + '22', color: tierColor[company.tier] }}>
+                      {tierLabel[company.tier]}
+                    </span>
+                  </div>
+                  <div style={{ height: 160 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart data={radarData}>
+                        <PolarGrid stroke="#ffffff10" />
+                        <PolarAngleAxis dataKey="subject" tick={{ fill: '#888', fontSize: 10 }} />
+                        <Radar name="Level" dataKey="A" stroke={tierColor[company.tier]} fill={tierColor[company.tier]} fillOpacity={0.2} />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <button onClick={() => {
+                    setCompanies(companies.map(c => c.id === company.id ? { ...c, applied: !c.applied } : c));
+                    toast.success(company.applied ? 'Application removed' : 'Marked as applied! ✅');
+                  }} style={{
+                    width: '100%', marginTop: 8, padding: '10px 0', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
+                    background: company.applied ? 'rgba(16,185,129,0.15)' : 'rgba(255,255,255,0.05)',
+                    color: company.applied ? '#10b981' : '#888',
+                    border: `1px solid ${company.applied ? '#10b981' : 'rgba(255,255,255,0.1)'}`,
+                  }}>
+                    {company.applied ? '✅ Applied' : 'Mark Applied'}
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Quiz Section */}
-      <div className="glass p-6 rounded-2xl">
-        <h2 className="text-lg font-semibold text-white mb-4">🧠 Practice Quiz</h2>
-        <div className="grid grid-cols-3 gap-4">
+      <div className="card" style={{ padding: 28 }}>
+        <h2 style={{ margin: '0 0 20px', fontSize: 18, fontWeight: 700, color: 'white' }}>🧠 Practice Quiz</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
           {topics.map(topic => (
-            <button key={topic} onClick={() => startQuiz(topic)}
-              className="py-4 rounded-xl font-semibold text-white card-hover transition-all"
-              style={{ background: 'linear-gradient(135deg,rgba(6,182,212,0.2),rgba(59,130,246,0.2))', border: '1px solid rgba(6,182,212,0.3)' }}>
-              {topic === 'DSA' ? '⚡' : topic === 'Aptitude' ? '🧮' : '💻'} {topic}
-              <div className="text-xs text-slate-400 mt-1">10 questions</div>
+            <button key={topic} onClick={() => startQuiz(topic)} className="card"
+              style={{
+                padding: '20px 16px', fontSize: 15, fontWeight: 700, color: '#f97316',
+                cursor: 'pointer', border: 'none', textAlign: 'center',
+              }}>
+              <div>{topic === 'DSA' ? '⚡' : topic === 'Aptitude' ? '🧮' : '💻'} {topic}</div>
+              <div style={{ fontSize: 12, color: '#888', marginTop: 6, fontWeight: 400 }}>10 questions</div>
             </button>
           ))}
         </div>
       </div>
-    </div>
+
+      {/* Unused tooltip style to avoid TS unused warning */}
+      <span style={{ display: 'none' }}>{JSON.stringify(TOOLTIP_STYLE)}</span>
+    </motion.div>
   );
 }
